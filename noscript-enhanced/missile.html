@@ -187,24 +187,11 @@
       const tempCtx = envRenderCtx;
       const imageData = envRenderData;
 
-      // Use the same camera coordinate system as missile simulation
-      const cy = Math.cos(cam.yaw);
-      const sy = Math.sin(cam.yaw);
-      const cp = Math.cos(cam.pitch);
-      const sp = Math.sin(cam.pitch);
-
-      // Camera basis vectors (same as camAxes function) - pitch direction reversed
-      const fx = sy * cp;  // Forward
-      const fy = -sp;      // Pitch reversed
-      const fz = cy * cp;
-
-      const rx = cy;       // Right
-      const ry = 0;
-      const rz = -sy;
-
-      const ux = sy * sp;  // Up - pitch reversed
-      const uy = cp;
-      const uz = cy * sp;
+      // Camera basis in environment-map space (see envAxes)
+      const E = envAxes();
+      const fx = E.f.x,  fy = E.f.y,  fz = E.f.z;   // Forward
+      const rx = E.r.x,  ry = E.r.y,  rz = E.r.z;   // Right
+      const ux = E.up.x, uy = E.up.y, uz = E.up.z;  // Up
 
       // Balanced resolution for Google Sites (4x4 blocks = 16x faster than pixel-perfect)
       const STEP = 4; // Process every 4th pixel for good balance of quality and performance
@@ -321,15 +308,31 @@
   const clamp=(v,minv,maxv)=>Math.max(minv, Math.min(maxv, v));
   function wrapPi(a){ while(a>Math.PI) a-=2*Math.PI; while(a<-Math.PI) a+=2*Math.PI; return a; }
 
-  // ===== Camera (Yaw/Pitch, no Roll) =====
+  // ===== Camera =====
+  // 地球儀モード(既定): yaw/pitch の2角+世界の上方向固定(ロールなし、地平は常に水平)。
+  // ドッグファイトモード(?dogfight=1): 姿勢を直交3軸 r(右)・u(画面下)・f(前) で
+  // 保持し、機体軸まわりのロール/ピッチ/ヨー角速度を積分する(宙返り・背面飛行可)。
+  // camAxes() の u は「画面下」向き(project が H/2 に足す)。(r,u,f) は右手系
+  const DOGFIGHT = /[?&]dogfight=1/.test(location.search);
   const cam = {x:0,y:0,z:0, yaw:0, pitch:0};
+  // yaw=pitch=0 の地球儀モード基底と同一の初期姿勢
+  const camB = {r:{x:1,y:0,z:0}, u:{x:0,y:1,z:0}, f:{x:0,y:0,z:1}};
   function camAxes(){
+    if (DOGFIGHT) return camB;
     const cy=Math.cos(cam.yaw), sy=Math.sin(cam.yaw);
     const cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch);
     const f = {x: sy*cp, y: sp, z: cy*cp};
     let r = cross({x:0,y:1,z:0}, f); r = norm(r);
     const u = cross(f, r);
     return {f,r,u};
+  }
+  // 360度背景(環境マップ)の世界は、ミサイルの世界の y 符号を反転した鏡像。
+  // 画面オフセット(ox,oy)の視線は ミサイル世界で ox*r + oy*u + FOV*f、背景の世界では
+  // その y 反転。背景描画・太陽フレア・切替用プリレンダが共通で使う
+  // (旧来の yaw/pitch 直書きの基底 f=(sy cp,-sp,cy cp), r=(cy,0,-sy), up=(sy sp,cp,cy sp) と恒等)
+  function envAxes(){
+    const {f,r,u} = camAxes();
+    return { f:{x:f.x, y:-f.y, z:f.z}, r:{x:r.x, y:-r.y, z:r.z}, up:{x:-u.x, y:u.y, z:-u.z} };
   }
   function camDepth(x,y,z){
     const {f} = camAxes();
@@ -453,12 +456,10 @@
 
         targetCtx.globalCompositeOperation = 'source-over';
         if (envMapImg && envMapImg.complete) {
-          const yaw = cam.yaw, pitch = cam.pitch;
-          const cy = Math.cos(yaw), sy = Math.sin(yaw);
-          const cp = Math.cos(pitch), sp = Math.sin(pitch);
-          const fx = sy * cp, fy = -sp, fz = cy * cp;
-          const rx = cy, ry = 0, rz = -sy;
-          const ux = sy * sp, uy = cp, uz = cy * sp;
+          const E = envAxes();
+          const fx = E.f.x,  fy = E.f.y,  fz = E.f.z;
+          const rx = E.r.x,  ry = E.r.y,  rz = E.r.z;
+          const ux = E.up.x, uy = E.up.y, uz = E.up.z;
 
           const STEP = 16; // より大きなステップで高速化
           for (let py = 0; py < H; py += STEP) {
@@ -758,11 +759,10 @@
   // カメラ基底・FOVを使うため、背景に描かれる太陽と厳密に一致する。
   // 背面(dz<=0)なら null。
   function projectSunDir(){
-    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
-    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-    const fX = sy*cp, fY = -sp,  fZ = cy*cp;   // 環境マップと同じ(pitch反転)基底
-    const rX = cy,    rY = 0,    rZ = -sy;
-    const uX = sy*sp, uY = cp,   uZ = cy*sp;
+    const E = envAxes();                        // 環境マップと同じ基底
+    const fX = E.f.x,  fY = E.f.y,  fZ = E.f.z;
+    const rX = E.r.x,  rY = E.r.y,  rZ = E.r.z;
+    const uX = E.up.x, uY = E.up.y, uZ = E.up.z;
     const dz = SUN_DIR.x*fX + SUN_DIR.y*fY + SUN_DIR.z*fZ;
     if (dz <= 0.02) return null;
     const dx = SUN_DIR.x*rX + SUN_DIR.y*rY + SUN_DIR.z*rZ;
@@ -974,6 +974,56 @@
     return {yawRate, pitchRate};
   }
 
+  // ===== Dogfight steering (?dogfight=1) =====
+  // パイロットモデル(バンク・アンド・プル): ターゲットをカメラ座標で見て
+  //   θ = 画面中心からのずれ角、φ = 画面の真上から時計回りに測った方向角(右=+90°)
+  // ・大きくずれている時: φ を 0 にする向きにロール(ターゲットを揚力方向=画面上へ)し、
+  //   θ×(1+cosφ)/2 だけ引き起こす(真上で最大・真横で半分・真下で0。押し込みはしない)
+  // ・中心付近: φ が不定で暴れるのでロールせず、ピッチ+ヨーで直接合わせる(地球儀モードと同じゲイン)
+  // 照準は画面に固定(カーソル位置=ターゲットの画面位置)なので、カーソルを止めると
+  // 機体角速度が一定になり、カメラもターゲットも同じ軸まわりのらせん(真上なら宙返り)になる
+  const DF_ROLL_MAX  = 0.9;            // rad/s(≈52°/s、1回転約7秒)。上げるほど画面端のターゲットが速く回り命中しにくい
+  const DF_ROLL_GAIN = 2.5;            // ロール角速度 / φ
+  const DF_PULL_GAIN = 1.0, DF_PULL_MAX = 0.6;  // 引き起こし角速度 / θ、上限(宙返り半径≈67m・1周≈10秒)
+  const DF_BANK_TH0 = 4*Math.PI/180, DF_BANK_TH1 = 12*Math.PI/180; // この間で直接指向→バンク&プルへ移行
+  const DF_FLIP_ZONE = 160*Math.PI/180; // |φ|がこれ以上(ほぼ真下)は直前のロール方向を保つ(左右の迷い防止)
+  const DF_RATE_TAU  = 0.25;           // 角速度が指令に追いつく時定数(s)。機体の重さ
+  const dfRate = {p:0, q:0, y:0};      // 現在の機体角速度: ロール(右+)・ピッチ(機首上げ+)・ヨー(右+)
+  let dfRollSign = 1;
+  function smoothstep01(a, b, x){ const t = clamp((x-a)/(b-a), 0, 1); return t*t*(3-2*t); }
+  function steerDogfight(target, dt){
+    const B = camB;
+    const D = sub(target, {x:cam.x,y:cam.y,z:cam.z});
+    const x = dot(D, B.r), y = dot(D, B.u), z = dot(D, B.f);  // 右・画面下・前
+    const th = Math.atan2(Math.hypot(x, y), z);
+    let ph = Math.atan2(x, -y);
+    if (Math.abs(ph) > DF_FLIP_ZONE) ph = dfRollSign * Math.abs(ph);
+    else if (ph !== 0) dfRollSign = Math.sign(ph);
+    const b = smoothstep01(DF_BANK_TH0, DF_BANK_TH1, th);
+    // バンク&プル指令
+    const pB = clamp(DF_ROLL_GAIN * ph, -DF_ROLL_MAX, DF_ROLL_MAX);
+    const qB = clamp(DF_PULL_GAIN * th * (1 + Math.cos(ph)) / 2, 0, DF_PULL_MAX);
+    // 直接指向指令(カメラ座標の上下角・左右角)
+    const qF = clamp(Math.atan2(-y, z) * YAW_PITCH_GAIN, -PITCH_RATE_MAX, PITCH_RATE_MAX);
+    const yF = clamp(Math.atan2( x, z) * YAW_PITCH_GAIN, -YAW_RATE_MAX,   YAW_RATE_MAX);
+    const k = 1 - Math.exp(-dt / DF_RATE_TAU);
+    dfRate.p += (b*pB              - dfRate.p) * k;
+    dfRate.q += (b*qB + (1-b)*qF   - dfRate.q) * k;
+    dfRate.y += ((1-b)*yF          - dfRate.y) * k;
+    // 機体軸まわりの回転: 機首上げ=+r軸、右ヨー=+u(画面下)軸、右ロール=+f軸(右手系で確認済み)
+    const w = addv( addv( mulv(B.r, dfRate.q), mulv(B.u, dfRate.y) ), mulv(B.f, dfRate.p) );
+    const wm = len(w);
+    if (wm > 1e-9) {
+      const ang = wm * dt;
+      let f = rotateAroundAxis(B.f, w, ang);
+      let r = rotateAroundAxis(B.r, w, ang);
+      // 再直交化(数値誤差の蓄積で軸が歪まないよう毎フレーム)
+      f = norm(f);
+      r = norm(sub(r, mulv(f, dot(r, f))));
+      B.f = f; B.r = r; B.u = cross(f, r);
+    }
+  }
+
   // ===== Loop =====
   let last = performance.now();
   const tgtTrail = []; let lastTgt = null;
@@ -1107,9 +1157,13 @@
     // (スマホ実機等)で速度・加速度に×2/×0.5の見かけのジッタが出ていた。
     // 操舵は前フレームのT(tgtPrev)を参照——16msの遅れ、操舵時定数~1.7sに対し無視可
     if (tgtPrev) {
-      const {yawRate, pitchRate} = steerCameraToward(tgtPrev);
-      cam.yaw   += yawRate   * dt;
-      cam.pitch  = clamp(cam.pitch + pitchRate * dt, PITCH_MIN, PITCH_MAX);
+      if (DOGFIGHT) {
+        steerDogfight(tgtPrev, dt);
+      } else {
+        const {yawRate, pitchRate} = steerCameraToward(tgtPrev);
+        cam.yaw   += yawRate   * dt;
+        cam.pitch  = clamp(cam.pitch + pitchRate * dt, PITCH_MIN, PITCH_MAX);
+      }
     }
     if(running){
       const {f} = camAxes();
