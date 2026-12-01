@@ -975,41 +975,64 @@
   }
 
   // ===== Dogfight steering (?dogfight=1) =====
-  // パイロットモデル(バンク・アンド・プル): ターゲットをカメラ座標で見て
+  // 実際のパイロットの追尾操縦を模したモデル。ターゲットをカメラ座標で見て
   //   θ = 画面中心からのずれ角、φ = 画面の真上から時計回りに測った方向角(右=+90°)
-  // ・大きくずれている時: φ を 0 にする向きにロール(ターゲットを揚力方向=画面上へ)し、
-  //   θ×(1+cosφ)/2 だけ引き起こす(真上で最大・真横で半分・真下で0。押し込みはしない)
-  // ・中心付近: φ が不定で暴れるのでロールせず、ピッチ+ヨーで直接合わせる(地球儀モードと同じゲイン)
+  // 機体の能力は軸ごとに非対称: 引き起こし(プラスG)が最も強く、押し込み(マイナスG)は
+  // その1/3程度(戦闘機の +9G/-3G 相当)、ラダーによるヨーはさらに弱い。
+  // ・ピッチとヨー: 毎フレーム、ターゲットの方向へそれぞれの上限内で機首を向ける
+  //   (少し下なら機首下げ、少し横ならヨー。各軸を同時に使う)
+  // ・ロール: 「何度ロールしてから(しつつ)機首を振るのが最も早くターゲットを捉えられるか」を
+  //   毎フレーム見積もり、その角度へロールする。強い引き起こしを使える向き(画面上)に
+  //   ターゲットを持ってくる価値があるのは、ずれが大きい時だけ。結果として
+  //     真下: 約30°まで機首下げ / それ以上は背面へロールして引き起こし(スプリットS)
+  //     真横: 約15°までヨー / それ以上はロール+引き起こし(ヨーも併用)
+  //     斜め上: 小さければピッチ+ヨー / 大きければ途中までロールし残りはヨーで補う
   // 照準は画面に固定(カーソル位置=ターゲットの画面位置)なので、カーソルを止めると
   // 機体角速度が一定になり、カメラもターゲットも同じ軸まわりのらせん(真上なら宙返り)になる
-  const DF_ROLL_MAX  = 0.9;            // rad/s(≈52°/s、1回転約7秒)。上げるほど画面端のターゲットが速く回り命中しにくい
-  const DF_ROLL_GAIN = 2.5;            // ロール角速度 / φ
-  const DF_PULL_GAIN = 1.0, DF_PULL_MAX = 0.6;  // 引き起こし角速度 / θ、上限(宙返り半径≈67m・1周≈10秒)
-  const DF_BANK_TH0 = 4*Math.PI/180, DF_BANK_TH1 = 12*Math.PI/180; // この間で直接指向→バンク&プルへ移行
-  const DF_FLIP_ZONE = 160*Math.PI/180; // |φ|がこれ以上(ほぼ真下)は直前のロール方向を保つ(左右の迷い防止)
-  const DF_RATE_TAU  = 0.25;           // 角速度が指令に追いつく時定数(s)。機体の重さ
-  const dfRate = {p:0, q:0, y:0};      // 現在の機体角速度: ロール(右+)・ピッチ(機首上げ+)・ヨー(右+)
-  let dfRollSign = 1;
-  function smoothstep01(a, b, x){ const t = clamp((x-a)/(b-a), 0, 1); return t*t*(3-2*t); }
+  const DF_ROLL_MAX  = 0.9;   // rad/s(≈52°/s、1回転約7秒)。上げるほど画面端のターゲットが速く回り命中しにくい
+  const DF_ROLL_GAIN = 2.5;   // ロール角速度 / 残りロール角
+  const DF_PULL_MAX  = 0.6;   // 引き起こし上限 rad/s(宙返り半径≈67m・1周≈10秒)
+  const DF_PUSH_MAX  = 0.2;   // 機首下げ(押し込み)上限 = 引き起こしの1/3
+  const DF_YAW_MAX   = 0.2;   // ヨー(ラダー)上限
+  const DF_AIM_GAIN  = 1.0;   // ピッチ・ヨー角速度 / 各方向のずれ角(地球儀モードと同じ)
+  const DF_ROLL_COST = 0.6;   // 所要時間見積りでのロール時間の重み(ロール中も機首は動くので重なりを割り引く)
+  const DF_PLAN_STEPS = 36;   // ロール角の候補: ±180° を5°刻み
+  const DF_PLAN_STICK = 0.3;  // 直前と逆向きのロールに課す見積り上の不利(s)。真下付近で左右に迷わないため
+  const DF_RATE_TAU  = 0.25;  // 角速度が指令に追いつく時定数(s)。機体の重さ
+  const dfRate = {p:0, q:0, y:0};   // 現在の機体角速度: ロール(右+)・ピッチ(機首上げ+)・ヨー(右+)
+  let dfPlanSign = 1;
+  // 画面上の方向 ψ(0=上、時計回り+)へ、ロールせずに機首を振れる速さ。上下(引き起こし/押し込み)と
+  // 左右(ヨー)の上限を楕円で合成(斜めでも各軸の上限を足し合わせた速さにはならない)
+  function dfTurnCap(psi){
+    const s = Math.sin(psi), c = Math.cos(psi);
+    const qv = (c >= 0) ? DF_PULL_MAX : DF_PUSH_MAX;
+    return 1 / Math.sqrt((s/DF_YAW_MAX)*(s/DF_YAW_MAX) + (c/qv)*(c/qv));
+  }
   function steerDogfight(target, dt){
     const B = camB;
     const D = sub(target, {x:cam.x,y:cam.y,z:cam.z});
     const x = dot(D, B.r), y = dot(D, B.u), z = dot(D, B.f);  // 右・画面下・前
     const th = Math.atan2(Math.hypot(x, y), z);
-    let ph = Math.atan2(x, -y);
-    if (Math.abs(ph) > DF_FLIP_ZONE) ph = dfRollSign * Math.abs(ph);
-    else if (ph !== 0) dfRollSign = Math.sign(ph);
-    const b = smoothstep01(DF_BANK_TH0, DF_BANK_TH1, th);
-    // バンク&プル指令
-    const pB = clamp(DF_ROLL_GAIN * ph, -DF_ROLL_MAX, DF_ROLL_MAX);
-    const qB = clamp(DF_PULL_GAIN * th * (1 + Math.cos(ph)) / 2, 0, DF_PULL_MAX);
-    // 直接指向指令(カメラ座標の上下角・左右角)
-    const qF = clamp(Math.atan2(-y, z) * YAW_PITCH_GAIN, -PITCH_RATE_MAX, PITCH_RATE_MAX);
-    const yF = clamp(Math.atan2( x, z) * YAW_PITCH_GAIN, -YAW_RATE_MAX,   YAW_RATE_MAX);
+    const ph = Math.atan2(x, -y);
+    // ロール計画: 所要時間 ≒ ロール時間×重み + θ / (ロール後の向きで機首を振れる速さ) が最小の角度。
+    // 候補は 0, ±5°, ±10°… の順(同点なら小さいロール・直前と同じ向きを優先)
+    let best = Infinity, roll = 0;
+    for (let k = 0; k <= DF_PLAN_STEPS; k++){
+      for (const sg of (k === 0 ? [0] : [1, -1])){
+        const d = sg * k * Math.PI / DF_PLAN_STEPS;
+        let cost = DF_ROLL_COST * Math.abs(d) / DF_ROLL_MAX + th / dfTurnCap(ph - d);
+        if (sg === -dfPlanSign) cost += DF_PLAN_STICK;
+        if (cost < best - 1e-9){ best = cost; roll = d; }
+      }
+    }
+    if (roll !== 0) dfPlanSign = Math.sign(roll);
+    const pC = clamp(DF_ROLL_GAIN * roll, -DF_ROLL_MAX, DF_ROLL_MAX);
+    const qC = clamp(DF_AIM_GAIN * th * Math.cos(ph), -DF_PUSH_MAX, DF_PULL_MAX);
+    const yC = clamp(DF_AIM_GAIN * th * Math.sin(ph), -DF_YAW_MAX,  DF_YAW_MAX);
     const k = 1 - Math.exp(-dt / DF_RATE_TAU);
-    dfRate.p += (b*pB              - dfRate.p) * k;
-    dfRate.q += (b*qB + (1-b)*qF   - dfRate.q) * k;
-    dfRate.y += ((1-b)*yF          - dfRate.y) * k;
+    dfRate.p += (pC - dfRate.p) * k;
+    dfRate.q += (qC - dfRate.q) * k;
+    dfRate.y += (yC - dfRate.y) * k;
     // 機体軸まわりの回転: 機首上げ=+r軸、右ヨー=+u(画面下)軸、右ロール=+f軸(右手系で確認済み)
     const w = addv( addv( mulv(B.r, dfRate.q), mulv(B.u, dfRate.y) ), mulv(B.f, dfRate.p) );
     const wm = len(w);
