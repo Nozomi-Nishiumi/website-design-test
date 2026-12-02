@@ -56,7 +56,7 @@
 
 .nav-links {
   display: grid;
-  grid-template-columns: repeat(3, auto); /* ✅ 3列 × 2行で強制2行 */
+  grid-template-columns: repeat(4, auto); /* ✅ 4列 × 2行で強制2行(7項目: 2行目は3つ) */
   justify-content: end; /* ✅ 右寄せ */
   gap: 0.3rem 0.5rem;
 }

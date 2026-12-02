@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>リンク - 動物行動戦略研究室</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 研究室メンバー向けの入口なので検索結果には出さない -->
+  <meta name="robots" content="noindex">
+
+  <!-- アクセス解析 (GA4)。index.html と同じく本番サイトで開かれた時だけ読み込む -->
+  <script>
+  if (location.hostname === 'nozomi-nishiumi.github.io' &&
+      location.pathname.indexOf('/laboratory/') === 0) {
+    var gaEl = document.createElement('script');
+    gaEl.async = true;
+    gaEl.src = 'https://www.googletagmanager.com/gtag/js?id=G-E2BGEZ777P';
+    document.head.appendChild(gaEl);
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-E2BGEZ777P');
+  }
+  </script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+      line-height: 1.7;
+      color: #e8e8e8;
+      background: #0e141b;
+    }
+    a { color: inherit; }
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .site-name {
+      text-decoration: none;
+      letter-spacing: 0.15em;
+      font-size: 0.9rem;
+      color: #ddd;
+    }
+    .back-link {
+      text-decoration: none;
+      font-size: 0.85rem;
+      color: #bbb;
+      padding: 0.25rem 0.5rem;
+      transition: background 0.2s ease;
+    }
+    .back-link:hover { background: #444; color: #fff; }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 3rem;
+    }
+    h1 {
+      font-size: 1.6rem;
+      letter-spacing: 0.12em;
+      color: #ffd98a;
+      margin: 0 0 0.4rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid rgba(255,217,138,0.35);
+    }
+    .lead {
+      font-size: 0.92rem;
+      color: #bbb;
+      margin: 0.8rem 0 2rem;
+    }
+    .level {
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.03);
+      padding: 1.1rem 1.25rem 1.2rem;
+      margin-bottom: 1.1rem;
+    }
+    .level-head {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.3rem 0.8rem;
+      margin-bottom: 0.7rem;
+    }
+    .level-badge {
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      color: #0e141b;
+      background: #ffd98a;
+      border-radius: 4px;
+      padding: 0.05rem 0.5rem;
+      white-space: nowrap;
+    }
+    .level-name { font-size: 1.02rem; font-weight: bold; }
+    .level-note { font-size: 0.82rem; color: #999; }
+    .link-btn {
+      display: inline-block;
+      text-decoration: none;
+      border: 1px solid rgba(255,217,138,0.6);
+      color: #ffd98a;
+      border-radius: 6px;
+      padding: 0.45rem 1rem;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .link-btn:hover { background: #ffd98a; color: #0e141b; }
+    form.gate {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    form.gate input {
+      flex: 1 1 10rem;
+      min-width: 0;
+      font: inherit;
+      font-size: 16px; /* iOS がフォーカス時に拡大しないよう 16px 以上 */
+      color: #eee;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 6px;
+      padding: 0.45rem 0.7rem;
+    }
+    form.gate input:focus { outline: 2px solid rgba(255,217,138,0.6); outline-offset: 1px; }
+    form.gate button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid rgba(255,217,138,0.6);
+      color: #ffd98a;
+      background: transparent;
+      border-radius: 6px;
+      padding: 0.45rem 1.1rem;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    form.gate button:hover:not(:disabled) { background: #ffd98a; color: #0e141b; }
+    form.gate button:disabled { opacity: 0.5; cursor: wait; }
+    .gate-msg {
+      flex-basis: 100%;
+      min-height: 1.4em;
+      margin: 0.2rem 0 0;
+      font-size: 0.85rem;
+      color: #bbb;
+    }
+    .gate-msg.ng { color: #ff9a8a; }
+    .gate-msg.ok { color: #9be0a8; }
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #777;
+      padding: 1.5rem 1rem 2rem;
+    }
+  </style>
+</head>
+<body>
+
+<header class="page-header">
+  <a href="index.html" class="site-name">動物行動戦略研究室</a>
+  <a href="index.html" class="back-link">← トップへ戻る</a>
+</header>
+
+<main>
+  <h1>リンク</h1>
+  <p class="lead">研究室の資料・ツールへのリンクです。レベル1以上はパスワードが必要です。</p>
+
+  <section class="level" aria-labelledby="lv0-name">
+    <div class="level-head">
+      <span class="level-badge">レベル0</span>
+      <span class="level-name" id="lv0-name">公開</span>
+      <span class="level-note">パスワード不要</span>
+    </div>
+    <a class="link-btn" href="https://nozomi-nishiumi.github.io/lab-research-docs/index.html">西海研　公開資料集</a>
+  </section>
+
+  <section class="level" aria-labelledby="lv1-name">
+    <div class="level-head">
+      <span class="level-badge">レベル1</span>
+      <span class="level-name" id="lv1-name">西海研メンバー全員</span>
+    </div>
+    <form class="gate" data-level="1">
+      <label class="visually-hidden" for="pw1">レベル1のパスワード</label>
+      <input type="password" id="pw1" autocomplete="off" placeholder="パスワード">
+      <button type="submit">開く</button>
+      <p class="gate-msg" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="level" aria-labelledby="lv2-name">
+    <div class="level-head">
+      <span class="level-badge">レベル2</span>
+      <span class="level-name" id="lv2-name">西海研スタッフ</span>
+    </div>
+    <form class="gate" data-level="2">
+      <label class="visually-hidden" for="pw2">レベル2のパスワード</label>
+      <input type="password" id="pw2" autocomplete="off" placeholder="パスワード">
+      <button type="submit">開く</button>
+      <p class="gate-msg" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="level" aria-labelledby="lv3-name">
+    <div class="level-head">
+      <span class="level-badge">レベル3</span>
+      <span class="level-name" id="lv3-name">西海准教授のみ</span>
+    </div>
+    <form class="gate" data-level="3">
+      <label class="visually-hidden" for="pw3">レベル3のパスワード</label>
+      <input type="password" id="pw3" autocomplete="off" placeholder="パスワード">
+      <button type="submit">開く</button>
+      <p class="gate-msg" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <noscript><p class="lead">レベル1以上のリンクを開くには JavaScript を有効にしてください。</p></noscript>
+</main>
+
+<footer>
+  © 2026 NOZOMI NISHIUMI. All rights reserved.
+</footer>
+
+<!-- レベル1〜3の行き先。パスワードそのものも行き先URLもページには含めず、
+     パスワードから作った鍵(PBKDF2-SHA256)で AES-GCM 暗号化したデータだけを置く。
+     正しいパスワードでのみ復号でき、行き先が分かる。
+     更新は tools/make-link-gate.mjs で行う(パスワードはそのツールに渡すだけで保存しない) -->
+<script type="application/json" id="gate-data">
+{
+  "1": {
+    "iter": 600000,
+    "salt": "JqVrUKnhLhz0mxq/efhYag==",
+    "iv": "M2PakW+X3Iir7ZRA",
+    "ct": "UDrO1pG+pLYn9fzhCVuV2xnJYTCbcJ68sSy0ItxkLmNH70AVOnVzjgY="
+  },
+  "2": {
+    "iter": 600000,
+    "salt": "KFclzi+0UxOu4GoqeRGpXw==",
+    "iv": "Eow5xyES2gyrV5TN",
+    "ct": "gUd7t9oXIotL8dew0jdbTcPbxFResCsvJoTCA5kfc0BqheJ2gW6U1oU="
+  },
+  "3": {
+    "iter": 600000,
+    "salt": "62LwTxyX+to1WXND9fTyYg==",
+    "iv": "cl3lTgxkP01WSjwv",
+    "ct": "RzG8NL6X37kXJxMDLMKLNwZyCfz1H69gLU76vyciMyb9AoEib+ur0lY="
+  }
+}
+</script>
+<script>
+(function () {
+  var data = {};
+  try { data = JSON.parse(document.getElementById('gate-data').textContent); } catch (e) {}
+  function b64d(s) {
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function show(msg, text, cls) {
+    msg.textContent = text;
+    msg.className = 'gate-msg' + (cls ? ' ' + cls : '');
+  }
+  var forms = document.querySelectorAll('form.gate');
+  Array.prototype.forEach.call(forms, function (form) {
+    var lv = form.getAttribute('data-level');
+    var input = form.querySelector('input');
+    var btn = form.querySelector('button');
+    var msg = form.querySelector('.gate-msg');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var d = data[lv];
+      if (!d) { show(msg, 'このレベルは準備中です'); return; }
+      if (!window.crypto || !crypto.subtle) { show(msg, 'このブラウザでは開けません', 'ng'); return; }
+      if (!input.value) { show(msg, 'パスワードを入力してください', 'ng'); input.focus(); return; }
+      btn.disabled = true;
+      show(msg, '確認中…');
+      var enc = new TextEncoder();
+      crypto.subtle.importKey('raw', enc.encode(input.value), 'PBKDF2', false, ['deriveKey'])
+        .then(function (base) {
+          return crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt: b64d(d.salt), iterations: d.iter, hash: 'SHA-256' },
+            base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        })
+        .then(function (key) {
+          return crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv: b64d(d.iv), additionalData: enc.encode('level:' + lv) },
+            key, b64d(d.ct));
+        })
+        .then(function (pt) {
+          var obj = JSON.parse(new TextDecoder().decode(pt));
+          input.value = '';
+          if (obj.url) {
+            show(msg, (obj.label || 'ページ') + ' を開いています…', 'ok');
+            location.assign(obj.url);
+          } else {
+            show(msg, 'パスワードは正しいです。このレベルのページは準備中です', 'ok');
+          }
+        })
+        .catch(function () {
+          show(msg, 'パスワードが違います', 'ng');
+          input.select();
+        })
+        .then(function () { btn.disabled = false; });
+    });
+  });
+})();
+</script>
+</body>
+</html>
