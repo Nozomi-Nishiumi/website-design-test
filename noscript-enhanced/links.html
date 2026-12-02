@@ -179,12 +179,6 @@
       margin-bottom: 0.2rem;
     }
     .lv-title { display: block; font-size: 1rem; letter-spacing: 0.04em; }
-    /* セキュリティレベルのメーター(3本。レベルNはN本点灯) */
-    .meter { display: flex; gap: 4px; margin-top: 0.6rem; }
-    .meter i { display: block; width: 22px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); }
-    .meter[data-n="1"] i:nth-child(-n+1),
-    .meter[data-n="2"] i:nth-child(-n+2),
-    .meter[data-n="3"] i:nth-child(-n+3) { background: var(--gold); box-shadow: 0 0 6px rgba(255, 217, 138, 0.45); }
     .lv-icon {
       display: grid;
       place-items: center;
@@ -209,7 +203,7 @@
     /* Basic 認証の案内(ID とパスワードを求められることを示す一言) */
     .lv-note {
       display: block;
-      margin-top: 0.5rem;
+      margin-top: 0.3rem;
       font-size: 0.68rem;
       letter-spacing: 0.08em;
       color: var(--muted);
@@ -252,40 +246,36 @@
         <span class="lv-body">
           <span class="lv-kicker">Public</span>
           <span class="lv-title">Open documents</span>
-          <span class="meter" data-n="0" aria-hidden="true"><i></i><i></i><i></i></span>
         </span>
         <span class="lv-icon" aria-hidden="true"><svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
       </a>
     </li>
     <li>
-      <a class="lv" href="https://behav-strat.sakura.ne.jp/notes/l1/" aria-label="Level 1, restricted: For Lab members only (asks for ID and password)">
+      <a class="lv" href="https://behav-strat.sakura.ne.jp/notes/l1/" aria-label="Level 1, closed: For Lab members only (asks for ID and password)">
         <span class="lv-num"><small>LEVEL</small>1</span>
         <span class="lv-body">
-          <span class="lv-kicker">Restricted</span>
+          <span class="lv-kicker">Closed</span>
           <span class="lv-title">For Lab members only</span>
-          <span class="meter" data-n="1" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="lv-note">ID &amp; password required</span>
         </span>
         <span class="lv-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></span>
       </a>
     </li>
     <li>
-      <a class="lv" href="https://behav-strat.sakura.ne.jp/notes/l2/" aria-label="Level 2, confidential (asks for ID and password)">
+      <a class="lv" href="https://behav-strat.sakura.ne.jp/notes/l2/" aria-label="Level 2, closed (asks for ID and password)">
         <span class="lv-num"><small>LEVEL</small>2</span>
         <span class="lv-body">
-          <span class="lv-kicker">Confidential</span>
-          <span class="meter" data-n="2" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="lv-kicker">Closed</span>
           <span class="lv-note">ID &amp; password required</span>
         </span>
         <span class="lv-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></span>
       </a>
     </li>
     <li>
-      <a class="lv" href="https://behav-strat.sakura.ne.jp/notes/l3/" aria-label="Level 3, secret (asks for ID and password)">
+      <a class="lv" href="https://behav-strat.sakura.ne.jp/notes/l3/" aria-label="Level 3, closed (asks for ID and password)">
         <span class="lv-num"><small>LEVEL</small>3</span>
         <span class="lv-body">
-          <span class="lv-kicker">Secret</span>
-          <span class="meter" data-n="3" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="lv-kicker">Closed</span>
           <span class="lv-note">ID &amp; password required</span>
         </span>
         <span class="lv-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></span>
